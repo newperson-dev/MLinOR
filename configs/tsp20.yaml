@@ -1,0 +1,27 @@
+# 真实训练配置：n=20。
+# 与 smoke.yaml 走完全相同的代码路径，只差这里的规模参数。
+
+inherits: base.yaml
+
+instance:
+  n: 20
+  distribution: uniform
+  integer: false
+
+eval:
+  num_instances: 1000
+  batch_size: 256
+
+train:
+  n: 20
+  batch_size: 64
+  epochs: 100          # 上限；实际会被早停砍掉（实测第 2 轮就到位，约第 22 轮停）
+  steps_per_epoch: 250
+
+  # n=20 的 val 在第 2 轮就到 3.904，之后 87 轮都在 ±0.2% 内抖动：
+  # 所以 patience=20 足够，min_delta 用默认 0.2%。
+  early_stop:
+    enabled: true
+    patience: 20
+    min_delta: 0.002
+    monitor: val_greedy

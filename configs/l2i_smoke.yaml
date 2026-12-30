@@ -1,0 +1,16 @@
+# L2I 冒烟配置：n=20、120 个状态，几秒钟跑完。
+#
+# 新代码一律先在这里跑通，再切 configs/l2i.yaml。
+
+inherits: l2i.yaml
+
+l2i:
+  n: 20
+  num_states: 120
+  steps_per_instance: 6
+  candidates: 6
+  lookahead_depth: 2
+  k: 8
+  epochs: 8
+  batch_states: 16
+  eval_instances: 6

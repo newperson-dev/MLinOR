@@ -1,0 +1,29 @@
+# L2I 实验配置：n=100 正式版。
+#
+# 与 L2C 的配置完全分开，改这里不会影响构造式实验。
+
+inherits: base.yaml
+
+l2i:
+  n: 100
+  num_states: 3000        # 采样多少状态（每状态一个带标签的候选集）
+  steps_per_instance: 8   # 每个实例沿轨迹走几步
+  candidates: 8           # 每状态保留前 K 个"能改进"的候选
+  lookahead_depth: 2      # 前瞻步数：0 = 即时增益（退化成传统 2-opt 准则）
+  k: 10                   # kNN 候选边数
+  hidden: 64
+  epochs: 40
+  batch_states: 32
+  lr: 1.0e-3
+  eval_instances: 20
+
+  # 损失：ce = 单标签交叉熵（只学"猜中第一名"）；soft = 用前瞻代价做软标签（listwise）
+  # 实测 ce 会让网络塌陷到"照抄贪心"（与贪心选择相同 99.8%，命中专家仅 73.5%）。
+  loss: soft
+  soft_tau: 0.1           # 越小越接近 one-hot；0.1 表示"差 10% 的跨度就不算接近"
+
+  # 打分网络：mlp = 8 维手工特征 + 两层 MLP（可 numpy 推理，快）
+  #           gnn = kNN 图上的边级消息传递（表达力强，但每步都要 torch 推理，慢）
+  # oracle 实测：当前候选集里还有 1.14~1.33% 的空间没被 MLP 兑现，所以 gnn 值得一试。
+  arch: mlp
+  gnn_hidden: 48

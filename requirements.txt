@@ -1,0 +1,21 @@
+# ---- T0 核心：跑通 L2C 的最小集合 ----
+numpy>=2.2,<3
+scipy>=1.14
+networkx>=3.3
+matplotlib>=3.8
+seaborn>=0.13
+pandas>=2.2
+tqdm>=4.66
+pyyaml>=6
+einops>=0.8
+tensorboard>=2.17
+
+# ---- T1 基线、数据与评测 ----
+# ortools : n<=20 用 CP-SAT 证最优；routing 模块做强启发式基线
+# elkai   : LKH 封装，中大规模近优参照（PyPI 有 cp311-win_amd64 轮子，免编译）
+ortools>=9.10
+elkai==2.0.1
+# tsplib95>=0.7.1
+scikit-learn>=1.5
+requests>=2.31
+pytest>=8

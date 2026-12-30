@@ -1,0 +1,47 @@
+# 真实训练配置：n=100。
+# 8 GB 显存下 batch=32 + bf16；**POMO 起点数必须从 100 调小**，否则单步要十几秒
+# （实测 100 起点 = 13.9 s/step；调小后的数据见 dsh/03-十五天计划.md）。
+
+inherits: base.yaml
+
+# 注意：改 seed 等于换掉整个测试集，**已有 LKH 参照与所有历史数字随之作废**，
+# 必须重跑 scripts/common/check_pipeline.py 重建参照。eval 脚本会校验这一点。
+seed: 1234
+
+instance:
+  n: 100
+  distribution: uniform
+  integer: false
+
+eval:
+  num_instances: 1000
+  batch_size: 128
+  val_num: 32
+  val_num_starts: 16
+
+train:
+  n: 100
+  batch_size: 32
+  # 起点 16 → 32：POMO 的共享基线依赖起点数（实测推理期 16→100 涨 2.5%），
+  # 训练时提高既改善基线质量也改善梯度估计；100 起点太贵（约 6 倍时间），取 32 折中。
+  num_starts: 32
+  epochs: 100
+  steps_per_epoch: 250
+  amp: bf16
+  accum_steps: 4            # 等效 batch = 32 × 4 = 128
+  normalize_advantage: true
+
+  # 动态学习率：验证集连续 5 轮无改进就把 lr 降一半（最低 1e-6）
+  lr_schedule:
+    type: plateau
+    patience: 5
+    factor: 0.5
+    min_lr: 1.0e-6
+
+  # n=100 的 val 噪声约 ±0.7%（8.4 上下浮动 ±0.06），比 n=20 大得多：
+  # patience 给宽到 25，避免"抖上去一次"就被当成收敛而提前停。
+  early_stop:
+    enabled: true
+    patience: 25
+    min_delta: 0.002
+    monitor: val_greedy

@@ -1,0 +1,28 @@
+# 冒烟配置：极小规模，目标只有一个 —— 几十秒内验证"整条流程能不能跑通"。
+#
+# 规矩：任何新代码先在这里跑通，再切到 tsp20/tsp100。不要一上来就跑大数据量。
+#
+#   python -m scripts.check_pipeline --config configs/smoke.yaml
+#
+# 继承 base.yaml，只覆盖"规模"相关的项。
+
+inherits: base.yaml
+
+seed: 0
+
+instance:
+  n: 10
+  distribution: uniform
+  integer: true            # 冒烟阶段用整数坐标，便于和 CP-SAT/LKH 精确对齐
+  span: 100
+
+eval:
+  num_instances: 5
+  batch_size: 5
+
+train:
+  n: 10
+  batch_size: 4
+  epochs: 1
+  steps_per_epoch: 5
+  log_every: 1

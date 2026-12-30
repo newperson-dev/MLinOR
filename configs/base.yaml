@@ -1,0 +1,87 @@
+# 全局默认配置。所有实验配置都从这里继承，只覆盖需要改的项。
+#
+# 用法：from src.config import load_config; cfg = load_config('configs/smoke.yaml')
+
+seed: 1234
+device: cuda
+
+paths:
+  data: data
+  cache: data/cache
+  results: results
+  runs: results/runs
+
+# ---- 距离口径 ----
+# name: euclidean | tsplib_euc_2d | manhattan | pnorm | explicit | road
+# params 透传给对应 provider；explicit/road 用 params.matrix 或 params.path
+distance:
+  name: euclidean
+  params: {}
+
+# ---- 实例分布 ----
+instance:
+  distribution: uniform   # uniform | cluster | grid
+  n: 50
+  integer: false          # true 时坐标取整数（CP-SAT/LKH/暴力枚举交叉验证必须为 true）
+  span: 100               # 整数坐标上界
+  gen_params: {}          # 透传给分布生成器，如 {clusters: 5, std: 0.05}
+
+# ---- 评测集 ----
+eval:
+  num_instances: 1000
+  batch_size: 256
+  val_num: 64             # 训练时固定验证集的实例数
+  val_num_starts: null    # 验证时用几个 POMO 起点；null = 全部（= n）
+
+# ---- 训练 ----
+train:
+  n: 50
+  batch_size: 64
+  num_starts: null        # POMO 起点数；null = 全部（= n）。n 大时必须调小，否则极慢
+  epochs: 100
+  steps_per_epoch: 250
+  lr: 1.0e-4
+  weight_decay: 0.0
+  grad_clip: 1.0
+  amp: bf16               # bf16 | fp16 | none
+  num_workers: 0          # Windows 上必须为 0
+  log_every: 50
+
+  # 梯度累积：等效 batch = batch_size × accum_steps（显存不变，REINFORCE 方差下降）
+  accum_steps: 1
+
+  # advantage 归一化：按实例内各轨迹代价的标准差缩放，抑制尺度差异
+  normalize_advantage: true
+
+  # 学习率策略：none（常数）| plateau（震荡就降档）| cosine（warmup + 余弦退火）
+  lr_schedule:
+    type: plateau
+    patience: 5           # 验证集连续几轮没改进就降一档
+    factor: 0.5           # 每次降一半
+    min_lr: 1.0e-6
+    warmup_ratio: 0.05    # 仅 cosine 用：前 5% 步线性 warmup
+    min_lr_ratio: 0.01    # 仅 cosine 用：退火到 lr × 该系数
+
+  # ---- 早停（默认开）----
+  # 做"跑满固定轮数"的对照实验时，命令行覆盖关掉：
+  #   python -m scripts.train_l2c --config configs/tsp20.yaml train.early_stop.enabled=false
+  early_stop:
+    enabled: true
+    patience: 20          # 连续多少轮没有"有意义的改进"就停
+    min_delta: 0.002      # 相对改进阈值 0.2%（跨规模可比，别用绝对阈值）
+    monitor: val_greedy   # 监控验证集贪心 cost（越低越好）
+
+# ---- 模型 ----
+model:
+  embed_dim: 128
+  num_heads: 8
+  num_layers: 6
+  ffn_dim: 512
+  tanh_clip: 10.0
+  # 解码头数：AM / POMO 原文用**单头**指针解码器。
+  # 设 null 则跟随 num_heads（用于兼容按 8 头训练出来的旧 checkpoint）。
+  decoder_heads: 1
+
+# ---- 日志 ----
+log:
+  tensorboard: true
